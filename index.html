@@ -174,11 +174,14 @@ body {
   border-radius: var(--radius-sm);
   padding: .85rem 1rem;
   color: var(--text);
+  font-family: inherit;
   font-size: .8rem;
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
   transition: border-color .3s ease, background .3s ease;
 }
+.action-btn + .action-btn { margin-top: 10px; }
 .action-btn:active, .action-btn:hover {
   border-color: var(--border2);
   background: var(--surface2);
@@ -212,17 +215,46 @@ body {
   white-space: nowrap;
   min-width: 44px;
   text-align: right;
+  color: var(--green);
 }
 
-@keyframes spin { to { transform: rotate(360deg); } }
-.spinner-sm {
-  width: 18px; height: 18px;
-  border: 2px solid var(--border2);
-  border-top-color: var(--gold);
-  border-radius: 50%;
-  animation: spin .7s linear infinite;
-  display: inline-block;
+/* カルテの合言葉の入力欄 */
+.token-dialog {
+  margin: auto;
+  width: min(92vw, 360px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 1.4rem 1.2rem;
 }
+.token-dialog::backdrop { background: rgba(0,0,0,.7); }
+.token-dialog h2 { font-size: .95rem; font-weight: 600; margin-bottom: .5rem; }
+.token-dialog p { font-size: .7rem; color: var(--text-dim); line-height: 1.65; margin-bottom: .9rem; }
+.token-dialog input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: .75rem .85rem;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+}
+.token-dialog input:focus { outline: none; border-color: var(--gold); }
+.token-err { color: var(--red); font-size: .7rem; line-height: 1.5; min-height: 1.1em; margin-top: .5rem; }
+.token-actions { display: flex; gap: 10px; margin-top: .9rem; }
+.token-actions button {
+  flex: 1;
+  padding: .75rem;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-cancel { background: transparent; border: 1px solid var(--border2); color: var(--text-dim); }
+.btn-save { background: var(--gold); border: 1px solid var(--gold); color: #14141c; }
 
 .footer {
   margin-top: auto;
@@ -291,7 +323,8 @@ body {
     <div class="card-desc">予約管理ダッシュボード</div>
   </a>
 
-  <a class="card card--karte" href="https://script.google.com/macros/s/AKfycbwhhsOX7nnBnRb1zhjxnOpQcTKTEAg4lVoTzV-A60fq1cuwx7xXiR-2YtZbSGCBi8dSNw/exec?view=karte&admin=iR51IYUu4JgG66ZXcdt5UjGFK0w7U1Eu7COkGDZ0nCQr97drS4cmbkXqTRYjiV0zevBj" target="_blank" rel="noopener">
+  <a class="card card--karte" id="karteCard" href="https://script.google.com/macros/s/AKfycbwhhsOX7nnBnRb1zhjxnOpQcTKTEAg4lVoTzV-A60fq1cuwx7xXiR-2YtZbSGCBi8dSNw/exec?view=karte"
+     target="_blank" rel="noopener noreferrer">
     <div class="card-icon">
       <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -342,7 +375,7 @@ body {
 
 <section class="actions">
   <div class="actions-label">Quick Actions</div>
-  <button class="action-btn" id="updateBtn" onclick="updateCustomerList()">
+  <a class="action-btn" id="updateLink" href="https://script.google.com/macros/s/AKfycbyVKsYspDGNK4C1Cby4-IsGTMlNvf0LKVMy9QfAe9LJ0vgrEiQQRQuHNGRA0raTC0DKpA/exec?action=updateCustomerList" target="_blank" rel="noopener noreferrer">
     <div class="action-btn-icon">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
         <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -353,44 +386,126 @@ body {
     </div>
     <div class="action-btn-text">
       顧客リスト更新
-      <small>カルテフォームのお客様名を同期</small>
+      <small>カルテフォームのお客様名を同期（新しいタブに結果が出ます。success:true なら成功）</small>
     </div>
-    <span class="action-btn-status" id="updateStatus"></span>
+  </a>
+  <button type="button" class="action-btn" id="resetTokenBtn">
+    <div class="action-btn-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+        <circle cx="7.5" cy="15.5" r="4.5"/>
+        <path d="M10.7 12.3 21 2"/>
+        <path d="M16 7l3 3"/>
+        <path d="M18.5 4.5l2 2"/>
+      </svg>
+    </div>
+    <div class="action-btn-text">
+      カルテの合言葉を入れ直す
+      <small>ReserveKit と共通・この端末のブラウザにだけ保存</small>
+    </div>
+    <span class="action-btn-status" id="resetStatus" role="status"></span>
   </button>
 </section>
+
+<dialog class="token-dialog" id="tokenDialog" aria-labelledby="tokenDialogTitle">
+  <form id="tokenForm" novalidate>
+    <h2 id="tokenDialogTitle">カルテの合言葉</h2>
+    <p>ReserveKit と共通です。この端末のブラウザにだけ保存します。<br>ここでは正しいか確かめられません。カルテに「まだカルテは作成されていません」と出たら、「カルテの合言葉を入れ直す」から入れ直してください。</p>
+    <input type="password" id="tokenInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" aria-label="カルテの合言葉" aria-describedby="tokenErr">
+    <div class="token-err" id="tokenErr" role="alert"></div>
+    <div class="token-actions">
+      <button type="button" class="btn-cancel" id="tokenCancel">キャンセル</button>
+      <button type="submit" class="btn-save" id="tokenSave">保存して開く</button>
+    </div>
+  </form>
+</dialog>
 
 <footer class="footer">Enchanté Hair — Kameoka, Kyoto</footer>
 
 <script>
-var GAS_URL = 'https://script.google.com/macros/s/AKfycbyVKsYspDGNK4C1Cby4-IsGTMlNvf0LKVMy9QfAe9LJ0vgrEiQQRQuHNGRA0raTC0DKpA/exec';
+(function () {
+  'use strict';
 
-function updateCustomerList() {
-  var btn = document.getElementById('updateBtn');
-  var status = document.getElementById('updateStatus');
+  // カルテ（Line @57）。合言葉は押したときだけ付ける。ページの中には書かない
+  var KARTE_BASE = 'https://script.google.com/macros/s/AKfycbwhhsOX7nnBnRb1zhjxnOpQcTKTEAg4lVoTzV-A60fq1cuwx7xXiR-2YtZbSGCBi8dSNw/exec';
+  var KARTE_PLAIN = KARTE_BASE + '?view=karte';
+  // ReserveKit と同じ保存名（同じ newtype3104-byte.github.io なので共有される）
+  var ADMIN_KEY = 'reservekit_admin_token';
+  var TOKEN_RE = /^[\x21-\x7E]{1,200}$/; // 空白なしの英数字・記号
 
-  btn.disabled = true;
-  status.innerHTML = '<div class="spinner-sm"></div>';
-  status.style.color = '';
+  function loadAdmin() {
+    try { return localStorage.getItem(ADMIN_KEY) || ''; } catch (e) { return ''; }
+  }
+  function saveAdmin(v) {
+    try { localStorage.setItem(ADMIN_KEY, v); return true; } catch (e) { return false; }
+  }
+  function karteUrl(tok) {
+    return KARTE_BASE + '?' + new URLSearchParams({ view: 'karte', admin: tok }).toString();
+  }
 
-  var old = document.getElementById('gasFrame');
-  if (old) old.remove();
+  var karteCard = document.getElementById('karteCard');
+  var dialog = document.getElementById('tokenDialog');
+  var form = document.getElementById('tokenForm');
+  var input = document.getElementById('tokenInput');
+  var errBox = document.getElementById('tokenErr');
+  var saveBtn = document.getElementById('tokenSave');
+  var resetStatus = document.getElementById('resetStatus');
+  var openAfterSave = false;
 
-  var iframe = document.createElement('iframe');
-  iframe.id = 'gasFrame';
-  iframe.style.display = 'none';
-  iframe.src = GAS_URL + '?action=updateCustomerList&token=8df24bd159ed28564bacadb15286c93edd2c104c&t=' + Date.now();
-  document.body.appendChild(iframe);
+  function openTokenDialog(thenOpenKarte) {
+    openAfterSave = thenOpenKarte;
+    input.value = '';
+    errBox.textContent = '';
+    saveBtn.textContent = thenOpenKarte ? '保存して開く' : '保存する';
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+      input.focus();
+    } else {
+      errBox.textContent = '';
+      alert('このブラウザでは入力欄を表示できません。Safari・Chrome を新しくしてください。');
+    }
+  }
+  function closeTokenDialog() {
+    input.value = '';
+    errBox.textContent = '';
+    if (dialog.open) dialog.close();
+  }
 
-  setTimeout(function() {
-    status.textContent = '\u2713 送信済み';
-    status.style.color = '#4ade80';
-    btn.disabled = false;
-    setTimeout(function() {
-      status.textContent = '';
-      status.style.color = '';
-    }, 4000);
-  }, 5000);
-}
+  // カルテカード：合言葉があればその場で付けて開き、すぐ元に戻す
+  karteCard.addEventListener('click', function (e) {
+    var tok = loadAdmin();
+    if (!tok) {
+      e.preventDefault();
+      openTokenDialog(true);
+      return;
+    }
+    karteCard.href = karteUrl(tok);
+    setTimeout(function () { karteCard.href = KARTE_PLAIN; }, 0);
+  });
+
+  document.getElementById('resetTokenBtn').addEventListener('click', function () {
+    resetStatus.textContent = '';
+    openTokenDialog(false);
+  });
+
+  document.getElementById('tokenCancel').addEventListener('click', closeTokenDialog);
+  dialog.addEventListener('close', function () { input.value = ''; });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var tok = input.value.trim();
+    if (!tok) { errBox.textContent = '合言葉を入力してください。'; return; }
+    if (!TOKEN_RE.test(tok)) { errBox.textContent = '空白や全角文字は使えません。確認して入力し直してください。'; return; }
+    if (!saveAdmin(tok)) { errBox.textContent = 'このブラウザに保存できませんでした（プライベートモードでは保存できません）。'; return; }
+    var thenOpen = openAfterSave;
+    closeTokenDialog();
+    if (thenOpen) {
+      window.open(karteUrl(tok), '_blank', 'noopener,noreferrer');
+    } else {
+      resetStatus.textContent = '✓ 保存しました';
+      setTimeout(function () { resetStatus.textContent = ''; }, 4000);
+    }
+  });
+})();
 </script>
 
 </body>
